@@ -26,7 +26,7 @@ input{width:100%;border:1px solid #cbd3e1;border-radius:10px;padding:12px 14px;f
 </section>
 <section class="card"><h2>1. Quanto cobrar do cliente?</h2><p class="note">Preço total com a taxa embutida. O menor valor de cada linha aparece em verde.</p>
 <div class="table-wrap"><table><thead><tr><th>Parcelamento</th><th>Link</th><th>Tap (D+1)</th><th>Mini</th></tr></thead><tbody id="prices"></tbody></table></div></section>
-<section class="card"><h2>2. Diferença entre modalidades</h2><p class="note">Diferença entre o maior e o menor preço que o cliente pagaria em cada parcelamento.</p><div id="differences" class="differences"></div></section>
+<section class="card"><h2>2. Quanto a taxa acrescenta ao valor?</h2><p class="note">Diferença entre o valor líquido desejado e o preço final cobrado do cliente em cada modalidade. Esse é o valor repassado para cobrir a taxa.</p><div class="table-wrap"><table><thead><tr><th>Parcelamento</th><th>Link</th><th>Tap</th><th>Mini</th></tr></thead><tbody id="differences"></tbody></table></div></section>
 <section class="card"><h2>3. Melhor opção por parcelamento</h2><div id="summary"></div></section>
 <p class="footnote">Taxas usadas conforme as imagens fornecidas: Link — 1x 4,20%, 2x 6,09%, 3x 7,01%; Tap — 1x 4,04%, 2x 5,26%, 3x 5,95%; Mini — 1x 3,15%, 2x 5,39%, 3x 6,12%. Cálculo: valor líquido ÷ (1 − taxa), arredondado para cima ao centavo. As taxas podem mudar; confira as condições vigentes da operadora. Não inclui eventuais tarifas adicionais.</p>
 </main>
@@ -46,7 +46,7 @@ function render(){
  error.textContent="";document.getElementById("target-display").textContent=money(net);
  const results=rows.map(row=>{const values=row.rates.map(rate=>charge(net,rate)),min=Math.min(...values),max=Math.max(...values);return{...row,values,min,max,spread:Math.round((max-min)*100)/100,best:values.indexOf(min),worst:values.indexOf(max)}});
  body.innerHTML=results.map(r=>`<tr><td><strong>${r.label}</strong></td>${r.values.map((v,i)=>`<td class="${i===r.best?"best":""}">${money(v)}</td>`).join("")}</tr>`).join("");
- diff.innerHTML=results.map(r=>`<article class="difference"><span class="note">${r.label}</span><span class="value">${money(r.spread)}</span><div class="detail"><span class="muted">Mais barata</span><strong class="best">${methods[r.best]}</strong></div><div class="detail"><span class="muted">Mais cara</span><strong>${methods[r.worst]}</strong></div></article>`).join("");
+ diff.innerHTML=results.map(r=>`<tr><td><strong>${r.label}</strong></td>${r.values.map(v=>`<td>${money(Math.round((v-net)*100)/100)}</td>`).join("")}</tr>`).join("");
  summary.innerHTML=results.map(r=>`<div class="summary-row"><div><strong>${r.label}</strong><div class="note">Menor preço: ${methods[r.best]}</div></div><span class="summary-price">${money(r.min)}</span></div>`).join("");
 }
 document.getElementById("target").addEventListener("input",render);
