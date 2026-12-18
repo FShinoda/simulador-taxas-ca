@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554"><title>Simulador de Taxas | CA</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--surface:#fff;--text:#172033;--muted:#667085;--line:#e4e8f0;--green:#137a4b;--green-bg:#eaf7ef;--blue:#2447a5}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px 48px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:auto}header{margin-bottom:24px}h1{font-size:clamp(1.65rem,4vw,2.2rem);line-height:1.15;margin:0 0 8px}h2{font-size:1.2rem;margin:0 0 6px}p{margin:0}.muted,.note{color:var(--muted)}.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 8px 28px rgba(20,35,70,.07)}
+label{display:block;font-weight:650;margin-bottom:7px}.input-wrap{display:flex;align-items:center;gap:10px;max-width:340px}.currency{color:var(--muted);font-weight:700}
+input{width:100%;border:1px solid #cbd3e1;border-radius:10px;padding:12px 14px;font:inherit;color:var(--text);background:white}input:focus{outline:3px solid #dce6ff;border-color:var(--blue)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}button{border:1px solid #cbd3e1;background:white;border-radius:999px;padding:7px 12px;color:var(--text);cursor:pointer;font:inherit;font-size:.9rem}button:hover{border-color:var(--blue);color:var(--blue)}
+.amount{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--green-bg)}.amount strong{display:block;color:var(--green);font-size:1.7rem;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:530px;margin-top:14px}th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-size:.83rem}td{font-variant-numeric:tabular-nums}.best{color:var(--green);font-weight:750}
+.note{font-size:.9rem}.differences{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.difference{border:1px solid var(--line);border-radius:12px;padding:14px}.value{display:block;font-size:1.35rem;font-weight:750;margin:4px 0 10px}.detail{display:flex;justify-content:space-between;gap:12px;font-size:.9rem;margin-top:5px}
+.summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.summary-row:last-child{border:0}.summary-price{color:var(--green);font-weight:750;font-variant-numeric:tabular-nums}.footnote{font-size:.82rem;color:var(--muted);margin-top:14px}.error{color:#b42318;margin-top:8px;min-height:1.3em}
+@media(max-width:650px){body{padding:20px 12px 36px}.card{padding:16px}.differences{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header><h1>Simulador de taxas</h1><p class="muted">Compare Link de pagamento, Modo Tap e Modo Mini considerando o valor líquido que o CA deseja receber.</p></header>
+<section class="card">
+<label for="target">Quanto o CA precisa receber?</label><div class="input-wrap"><span class="currency">R$</span><input id="target" type="number" min="0.01" step="0.01" value="150.00" inputmode="decimal"></div>
+<p class="note" style="margin-top:7px">A taxa é embutida no preço cobrado do cliente.</p>
+<div class="quick"><button data-value="50">R$ 50</button><button data-value="100">R$ 100</button><button data-value="150">R$ 150</button><button data-value="200">R$ 200</button><button data-value="300">R$ 300</button><button data-value="500">R$ 500</button></div>
+<div class="amount"><span class="note">Valor líquido desejado</span><strong id="target-display">R$ 150,00</strong></div><p id="error" class="error" role="alert"></p>
+</section>
+<section class="card"><h2>1. Quanto cobrar do cliente?</h2><p class="note">Preço total com a taxa embutida. O menor valor de cada linha aparece em verde.</p>
+<div class="table-wrap"><table><thead><tr><th>Parcelamento</th><th>Link</th><th>Tap (D+1)</th><th>Mini</th></tr></thead><tbody id="prices"></tbody></table></div></section>
+<section class="card"><h2>2. Diferença entre modalidades</h2><p class="note">Diferença entre o maior e o menor preço que o cliente pagaria em cada parcelamento.</p><div id="differences" class="differences"></div></section>
+<section class="card"><h2>3. Melhor opção por parcelamento</h2><div id="summary"></div></section>
+<p class="footnote">Taxas usadas conforme as imagens fornecidas: Link — 1x 4,20%, 2x 6,09%, 3x 7,01%; Tap — 1x 4,04%, 2x 5,26%, 3x 5,95%; Mini — 1x 3,15%, 2x 5,39%, 3x 6,12%. Cálculo: valor líquido ÷ (1 − taxa), arredondado para cima ao centavo. As taxas podem mudar; confira as condições vigentes da operadora. Não inclui eventuais tarifas adicionais.</p>
+</main>
+<script>
+const methods=["Link","Tap","Mini"];
+const rows=[
+{label:"Crédito 1x",rates:[.042,.0404,.0315]},
+{label:"Crédito 2x",rates:[.0609,.0526,.0539]},
+{label:"Crédito 3x",rates:[.0701,.0595,.0612]}
+];
+const money=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const charge=(net,rate)=>Math.ceil(net/(1-rate)*100-1e-8)/100;
+function render(){
+ const net=Number(document.getElementById("target").value),error=document.getElementById("error");
+ const body=document.getElementById("prices"),diff=document.getElementById("differences"),summary=document.getElementById("summary");
+ if(!Number.isFinite(net)||net<=0){error.textContent="Digite um valor maior que zero.";document.getElementById("target-display").textContent="—";body.innerHTML=diff.innerHTML=summary.innerHTML="";return}
+ error.textContent="";document.getElementById("target-display").textContent=money(net);
+ const results=rows.map(row=>{const values=row.rates.map(rate=>charge(net,rate)),min=Math.min(...values),max=Math.max(...values);return{...row,values,min,max,spread:Math.round((max-min)*100)/100,best:values.indexOf(min),worst:values.indexOf(max)}});
+ body.innerHTML=results.map(r=>`<tr><td><strong>${r.label}</strong></td>${r.values.map((v,i)=>`<td class="${i===r.best?"best":""}">${money(v)}</td>`).join("")}</tr>`).join("");
+ diff.innerHTML=results.map(r=>`<article class="difference"><span class="note">${r.label}</span><span class="value">${money(r.spread)}</span><div class="detail"><span class="muted">Mais barata</span><strong class="best">${methods[r.best]}</strong></div><div class="detail"><span class="muted">Mais cara</span><strong>${methods[r.worst]}</strong></div></article>`).join("");
+ summary.innerHTML=results.map(r=>`<div class="summary-row"><div><strong>${r.label}</strong><div class="note">Menor preço: ${methods[r.best]}</div></div><span class="summary-price">${money(r.min)}</span></div>`).join("");
+}
+document.getElementById("target").addEventListener("input",render);
+document.querySelectorAll("[data-value]").forEach(b=>b.addEventListener("click",()=>{document.getElementById("target").value=b.dataset.value;render()}));
+render();
+</script></body></html>
